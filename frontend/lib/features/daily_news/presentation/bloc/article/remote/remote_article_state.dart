@@ -8,7 +8,6 @@ abstract class RemoteArticlesState extends Equatable {
   
   const RemoteArticlesState({this.articles, this.error});
   
-  // ✅ CORREGIDO: Cambia Object a Object? y quita los !
   @override
   List<Object?> get props => [articles, error];
 }
@@ -16,7 +15,6 @@ abstract class RemoteArticlesState extends Equatable {
 class RemoteArticlesLoading extends RemoteArticlesState {
   const RemoteArticlesLoading();
   
-  // Opcional: Agrega toString para debugging
   @override
   String toString() => 'RemoteArticlesLoading';
 }

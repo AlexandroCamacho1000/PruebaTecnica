@@ -1,6 +1,6 @@
-// lib/features/daily_news/data/models/article.dart
 import 'package:news_app_clean_architecture/features/daily_news/domain/entities/article.dart';
 
+/// Article model for data layer serialization/deserialization
 class ArticleModel extends ArticleEntity {
   final String? id;
   
@@ -11,9 +11,9 @@ class ArticleModel extends ArticleEntity {
     String? description,
     String? url,
     String? urlToImage,
-    String? publishedAt,  // publishedAt ES STRING
+    String? publishedAt,
     String? content,
-    bool? published,      // ✅ AÑADIDO: published ES BOOL
+    bool? published,
   }): super(
     id: id,
     author: author,
@@ -21,12 +21,12 @@ class ArticleModel extends ArticleEntity {
     description: description,
     url: url,
     urlToImage: urlToImage,
-    publishedAt: publishedAt,  // String
+    publishedAt: publishedAt,
     content: content,
-    published: published,      // ✅ PASANDO EL NUEVO CAMPO BOOL
+    published: published,
   );
 
-  // Si tienes factory fromJson y toJson, asegúrate de manejar ambos campos:
+  /// Create ArticleModel from JSON map
   factory ArticleModel.fromJson(Map<String, dynamic> json) {
     return ArticleModel(
       id: json['id']?.toString(),
@@ -37,10 +37,11 @@ class ArticleModel extends ArticleEntity {
       urlToImage: json['urlToImage']?.toString(),
       publishedAt: json['publishedAt']?.toString(),
       content: json['content']?.toString(),
-      published: json['published'] as bool?,  // ✅ MANEJANDO published
+      published: json['published'] as bool?,
     );
   }
 
+  /// Convert ArticleModel to JSON map
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -51,7 +52,7 @@ class ArticleModel extends ArticleEntity {
       'urlToImage': urlToImage,
       'publishedAt': publishedAt,
       'content': content,
-      'published': published,  // ✅ INCLUYENDO published
+      'published': published,
     };
   }
 }

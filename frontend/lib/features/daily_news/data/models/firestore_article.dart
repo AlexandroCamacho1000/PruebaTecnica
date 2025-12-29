@@ -1,7 +1,7 @@
-// lib/features/daily_news/data/models/firestore_article.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:news_app_clean_architecture/features/daily_news/domain/entities/article.dart';
 
+/// Model for Firestore article data structure
 class FirestoreArticle {
   final String id;
   final String title;
@@ -25,12 +25,13 @@ class FirestoreArticle {
     required this.published,
   });
 
+  /// Create FirestoreArticle from Firestore DocumentSnapshot
   factory FirestoreArticle.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     
     return FirestoreArticle(
       id: doc.id,
-      title: data['title'] ?? 'Sin título',
+      title: data['title'] ?? 'No title',
       content: data['content'] ?? '',
       excerpt: data['excerpt'] ?? '',
       thumbnailURL: data['thumbnailURL'] ?? '',
@@ -41,14 +42,15 @@ class FirestoreArticle {
     );
   }
 
+  /// Convert FirestoreArticle to ArticleEntity
   ArticleEntity toEntity() {
     return ArticleEntity(
-      id: id.hashCode, // O generar un ID diferente
-      author: authorId, // Convertir authorId → author
+      id: id.hashCode,
+      author: authorId,
       title: title,
-      description: excerpt, // excerpt → description
-      url: '', // Dejar vacío o poner URL del artículo
-      urlToImage: thumbnailURL, // thumbnailURL → urlToImage
+      description: excerpt,
+      url: '',
+      urlToImage: thumbnailURL,
       publishedAt: createdAt.toIso8601String(),
       content: content,
     );

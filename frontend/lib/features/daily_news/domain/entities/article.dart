@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-class ArticleEntity extends Equatable{
+/// Article entity representing a news article
+class ArticleEntity extends Equatable {
   final String? id;
   final String? author;
   final String? title;
@@ -9,7 +10,7 @@ class ArticleEntity extends Equatable{
   final String? urlToImage;
   final String? publishedAt;
   final String? content;
-  final bool? published; // ✅ AÑADE ESTA LÍNEA
+  final bool? published;
 
   const ArticleEntity({
     this.id,
@@ -20,7 +21,7 @@ class ArticleEntity extends Equatable{
     this.urlToImage,
     this.publishedAt,
     this.content,
-    this.published, // ✅ AÑADE ESTE PARÁMETRO
+    this.published,
   });
 
   @override
@@ -34,7 +35,7 @@ class ArticleEntity extends Equatable{
       urlToImage,
       publishedAt,
       content,
-      published, // ✅ INCLÚYELO EN LOS PROPS
+      published,
     ];
   }
 }
