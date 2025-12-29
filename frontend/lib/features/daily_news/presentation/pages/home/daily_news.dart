@@ -194,8 +194,7 @@ class _DailyNewsState extends State<DailyNews> {
             return ArticleWidget(
               article: articles[index],
               onArticlePressed: (article) => _onArticlePressed(context, article),
-              isRemovable: true,
-              onRemove: (article) => _deleteArticle(article), // ✅ CORREGIDO
+              
             );
           },
         ),
