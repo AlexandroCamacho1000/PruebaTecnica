@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../data/auth_repository.dart';
 
+/// Provider for managing authentication state throughout the app
 class AuthProvider with ChangeNotifier {
   final AuthRepository _authRepository = AuthRepository();
   User? _user;
@@ -18,30 +19,23 @@ class AuthProvider with ChangeNotifier {
     _initialize();
   }
   
+  /// Initialize authentication state
   void _initialize() {
-    // Usuario actual
+    // Current user
     _user = _authRepository.currentUser;
-    print('[AuthProvider] Usuario inicial: ${_user?.email ?? "null"}');
     
-    // Escuchar cambios futuros
+    // Listen for future authentication changes
     _authRepository.authStateChanges.listen((User? user) {
-      print('[AuthProvider] Cambio detectado: ${user?.email ?? "null"}');
       _user = user;
       _isLoading = false;
       _error = null;
       notifyListeners();
-      
-      // Si hay usuario, podrías navegar automáticamente aquí
-      if (user != null) {
-        print('[AuthProvider] Login exitoso, navegar a home...');
-        // La navegación se manejará en main.dart o aquí
-      }
     });
   }
   
+  /// Sign in using Google authentication
   Future<void> signInWithGoogle() async {
     try {
-      print('[AuthProvider] 🔵 Iniciando login con Google...');
       _isLoading = true;
       _error = null;
       notifyListeners();
@@ -49,16 +43,14 @@ class AuthProvider with ChangeNotifier {
       final user = await _authRepository.signInWithGoogle();
       
       if (user == null) {
-        print('[AuthProvider] ⚠️ Login cancelado por usuario');
-        _error = 'Login cancelado';
+        _error = 'Login cancelled';
         _isLoading = false;
         notifyListeners();
       }
       
-      // El stream se encargará de actualizar _user automáticamente
+      // Stream will automatically update _user
       
     } catch (e) {
-      print('[AuthProvider] ❌ Error: $e');
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
@@ -66,15 +58,16 @@ class AuthProvider with ChangeNotifier {
     }
   }
   
+  /// Sign out from all authentication providers
   Future<void> signOut() async {
     try {
       await _authRepository.signOut();
     } catch (e) {
-      print('[AuthProvider] ❌ Error en logout: $e');
       rethrow;
     }
   }
   
+  /// Clear any authentication error
   void clearError() {
     _error = null;
     notifyListeners();

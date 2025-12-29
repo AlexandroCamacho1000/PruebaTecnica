@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/article/remote/remote_article_bloc.dart';
 import '../../bloc/article/remote/remote_article_event.dart';
 
+/// Screen for editing existing articles
 class EditArticlePage extends StatefulWidget {
   final ArticleEntity article;
   
@@ -28,27 +29,17 @@ class _EditArticlePageState extends State<EditArticlePage> {
   void initState() {
     super.initState();
     
-    print('\n🔍🔍🔍 EDITARTICLE - INICIANDO 🔍🔍🔍');
-    print('   ID del artículo: ${widget.article.id}');
-    print('   Tipo de ID: ${widget.article.id.runtimeType}');
-    print('   Título: "${widget.article.title}"');
-    print('   Autor: "${widget.article.author}"');
-    print('   Contenido length: ${widget.article.content?.length ?? 0}');
-    print('   Descripción length: ${widget.article.description?.length ?? 0}');
+    // Determine final content to display
+    String finalContent = widget.article.content ?? '';
     
-    String contenidoFinal = widget.article.content ?? '';
-    
-    if ((contenidoFinal.isEmpty || contenidoFinal == 'null') && 
+    if ((finalContent.isEmpty || finalContent == 'null') && 
         widget.article.description != null) {
-      contenidoFinal = widget.article.description!;
-      print('   ⚠️ Usando descripción como contenido: ${contenidoFinal.length} caracteres');
+      finalContent = widget.article.description!;
     }
     
     _titleController = TextEditingController(text: widget.article.title ?? '');
-    _contentController = TextEditingController(text: contenidoFinal);
+    _contentController = TextEditingController(text: finalContent);
     _authorController = TextEditingController(text: widget.article.author ?? '');
-    
-    print('✅ EditArticle inicializado correctamente');
   }
 
   @override
@@ -59,50 +50,37 @@ class _EditArticlePageState extends State<EditArticlePage> {
     super.dispose();
   }
 
+  /// Save changes to Firestore
   Future<void> _saveChanges() async {
     if (_isLoading) return;
     
     setState(() => _isLoading = true);
     
     try {
-      print('\n💾💾💾 INICIANDO GUARDADO DE CAMBIOS 💾💾💾');
-      print('   Título editado: "${_titleController.text}"');
-      print('   Autor editado: "${_authorController.text}"');
-      print('   Contenido editado: ${_contentController.text.length} caracteres');
-      print('   ID del artículo: ${widget.article.id}');
-      
       if (widget.article.id == null || widget.article.id.toString().isEmpty) {
-        throw Exception('❌ El artículo no tiene ID válido');
+        throw Exception('Article has no valid ID');
       }
       
       final articleId = widget.article.id.toString();
-      print('   🔍 Buscando documento con ID: $articleId');
-      
-      QuerySnapshot querySnapshot;
       DocumentReference? docRef;
       String? foundDocId;
       
+      // Try direct ID search first
       if (articleId.isNotEmpty) {
-        print('   🎯 Intentando búsqueda por ID directo: $articleId');
-        
         final directRef = FirebaseFirestore.instance.collection('articles').doc(articleId);
         final directSnapshot = await directRef.get();
         
         if (directSnapshot.exists) {
           docRef = directRef;
           foundDocId = articleId;
-          print('   ✅✅✅ ENCONTRADO POR ID DIRECTO!');
-        } else {
-          print('   ⚠️ No encontrado por ID directo');
         }
       }
       
+      // Search by title if ID not found
       if (docRef == null) {
         final title = _titleController.text.trim();
         if (title.isNotEmpty) {
-          print('   🔍 Buscando por título: "$title"');
-          
-          querySnapshot = await FirebaseFirestore.instance
+          final querySnapshot = await FirebaseFirestore.instance
               .collection('articles')
               .where('title', isEqualTo: title)
               .limit(1)
@@ -111,19 +89,15 @@ class _EditArticlePageState extends State<EditArticlePage> {
           if (querySnapshot.docs.isNotEmpty) {
             docRef = querySnapshot.docs.first.reference;
             foundDocId = querySnapshot.docs.first.id;
-            print('   ✅ Encontrado por título! ID: $foundDocId');
-          } else {
-            print('   ⚠️ No encontrado por título');
           }
         }
       }
       
+      // Search by original title as fallback
       if (docRef == null && widget.article.title != null) {
         final originalTitle = widget.article.title!.trim();
         if (originalTitle.isNotEmpty) {
-          print('   🔍 Buscando por título original: "$originalTitle"');
-          
-          querySnapshot = await FirebaseFirestore.instance
+          final querySnapshot = await FirebaseFirestore.instance
               .collection('articles')
               .where('title', isEqualTo: originalTitle)
               .limit(1)
@@ -132,32 +106,20 @@ class _EditArticlePageState extends State<EditArticlePage> {
           if (querySnapshot.docs.isNotEmpty) {
             docRef = querySnapshot.docs.first.reference;
             foundDocId = querySnapshot.docs.first.id;
-            print('   ✅ Encontrado por título original! ID: $foundDocId');
           }
         }
       }
       
       if (docRef == null) {
-        throw Exception('''
-❌ NO SE PUDO ENCONTRAR EL ARTÍCULO EN FIRESTORE
-
-ID buscado: ${widget.article.id}
-Título buscado: "${_titleController.text}"
-Título original: "${widget.article.title}"
-
-Verifica en Firebase Console que el artículo exista.
-''');
+        throw Exception('Could not find article in Firestore');
       }
       
-      print('🎯🎯🎯 DOCUMENTO ENCONTRADO - ID: $foundDocId');
       await _updateDocument(docRef);
       
     } catch (e) {
-      print('❌❌❌ ERROR AL BUSCAR/GUARDAR: $e');
-      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('❌ Error: ${e.toString()}'),
+          content: Text('Error: ${e.toString()}'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 5),
         ),
@@ -167,6 +129,7 @@ Verifica en Firebase Console que el artículo exista.
     }
   }
 
+  /// Update document in Firestore
   Future<void> _updateDocument(DocumentReference docRef) async {
     try {
       final updateData = {
@@ -176,59 +139,15 @@ Verifica en Firebase Console que el artículo exista.
         'updatedAt': FieldValue.serverTimestamp(),
       };
       
-      print('\n📝📝📝 ACTUALIZANDO DOCUMENTO EN FIRESTORE 📝📝📝');
-      print('   Document ID: ${docRef.id}');
-      print('   Nuevo título: "${updateData['title']}"');
-      print('   Nuevo autor: "${updateData['author']}"');
-      print('   Nuevo contenido: ${updateData['content'] is String ? 
-            (updateData['content'] as String).length.toString() + " caracteres" : "null"}');
-      
-      if (updateData['content'] is String) {
-        final content = updateData['content'] as String;
-        if (content.isNotEmpty) {
-          final preview = content.length > 100 
-              ? content.substring(0, 100) + '...' 
-              : content;
-          print('   Preview: "$preview"');
-        }
-      }
-      
       await docRef.update(updateData);
       
-      print('✅✅✅ CAMBIOS GUARDADOS EXITOSAMENTE en Firestore');
-      print('   Documento actualizado: ${docRef.id}');
-      print('   Fecha de actualización: ${DateTime.now()}');
-      
-      final updatedSnapshot = await docRef.get();
-      final updatedData = updatedSnapshot.data() as Map<String, dynamic>;
-      
-      print('🔍 VERIFICACIÓN POST-ACTUALIZACIÓN:');
-      print('   • Campos: ${updatedData.keys.join(', ')}');
-      print('   • Valor de "content": ${updatedData['content'] is String ? 
-            'String (${(updatedData['content'] as String).length} chars)' : 
-            updatedData['content']}');
-      
       if (context.mounted) {
-        print('🔄 EDIT_ARTICLE: Disparando RefreshArticles...');
-        
         final bloc = context.read<RemoteArticlesBloc>();
-        
         bloc.add(RefreshArticles());
-        print('   ✅ RefreshArticles enviado (1ra vez)');
-        
-        await Future.delayed(const Duration(milliseconds: 300));
-        bloc.add(RefreshArticles());
-        print('   ✅ RefreshArticles enviado (2da vez)');
-        
-        await Future.delayed(const Duration(milliseconds: 300));
-        bloc.add(GetArticles());
-        print('   ✅ GetArticles enviado (3ra vez)');
-        
-        print('✅ Todos los eventos enviados para refrescar');
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ Artículo actualizado. Recargando lista...'),
+            content: Text('Article updated. Reloading list...'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),
@@ -239,7 +158,6 @@ Verifica en Firebase Console que el artículo exista.
       }
       
     } catch (e) {
-      print('❌❌❌ ERROR AL ACTUALIZAR DOCUMENTO: $e');
       rethrow;
     }
   }
@@ -248,7 +166,7 @@ Verifica en Firebase Console que el artículo exista.
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('EDITAR ARTÍCULO'),
+        title: const Text('Edit Article'),
         backgroundColor: Colors.deepOrange,
         actions: [
           _isLoading
@@ -262,7 +180,7 @@ Verifica en Firebase Console que el artículo exista.
               : IconButton(
                   icon: const Icon(Icons.save, color: Colors.white),
                   onPressed: _saveChanges,
-                  tooltip: 'Guardar en Firestore',
+                  tooltip: 'Save to Firestore',
                 ),
         ],
       ),
@@ -273,7 +191,7 @@ Verifica en Firebase Console que el artículo exista.
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Título:',
+              'Title:',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
@@ -288,7 +206,7 @@ Verifica en Firebase Console que el artículo exista.
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.all(12),
-                  hintText: 'Escribe el título...',
+                  hintText: 'Enter title...',
                 ),
               ),
             ),
@@ -296,7 +214,7 @@ Verifica en Firebase Console que el artículo exista.
             const SizedBox(height: 20),
             
             const Text(
-              'Autor:',
+              'Author:',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
@@ -311,7 +229,7 @@ Verifica en Firebase Console que el artículo exista.
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.all(12),
-                  hintText: 'Nombre del autor...',
+                  hintText: 'Author name...',
                 ),
               ),
             ),
@@ -321,7 +239,7 @@ Verifica en Firebase Console que el artículo exista.
             Row(
               children: [
                 const Text(
-                  'Contenido:',
+                  'Content:',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 const SizedBox(width: 10),
@@ -332,7 +250,7 @@ Verifica en Firebase Console que el artículo exista.
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '${_contentController.text.length} caracteres',
+                    '${_contentController.text.length} characters',
                     style: TextStyle(
                       fontSize: 12,
                       color: _contentController.text.isEmpty ? Colors.orange[800] : Colors.green[800],
@@ -356,8 +274,8 @@ Verifica en Firebase Console que el artículo exista.
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.all(12),
-                    hintText: 'Escribe el contenido del artículo aquí...',
-                    alignLabelWithHint: true, // ⭐⭐ CORREGIDO: Hit → Hint
+                    hintText: 'Write article content here...',
+                    alignLabelWithHint: true,
                   ),
                 ),
               ),
@@ -382,11 +300,11 @@ Verifica en Firebase Console que el artículo exista.
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                           SizedBox(width: 10),
-                          Text('Buscando y Guardando...', style: TextStyle(fontSize: 16, color: Colors.white)),
+                          Text('Saving changes...', style: TextStyle(fontSize: 16, color: Colors.white)),
                         ],
                       )
                     : const Text(
-                        'GUARDAR CAMBIOS EN FIRESTORE',
+                        'SAVE CHANGES TO FIRESTORE',
                         style: TextStyle(fontSize: 16, color: Colors.white),
                       ),
               ),
@@ -403,19 +321,13 @@ Verifica en Firebase Console que el artículo exista.
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    '📋 Información del artículo:',
+                    'Article Information:',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   const SizedBox(height: 5),
-                  Text('ID local: ${widget.article.id ?? "No disponible"}', style: const TextStyle(fontSize: 12)),
-                  Text('Tipo ID: ${widget.article.id.runtimeType}', style: const TextStyle(fontSize: 12)),
-                  Text('Título original: "${widget.article.title}"', style: const TextStyle(fontSize: 12)),
-                  Text('Autor original: "${widget.article.author}"', style: const TextStyle(fontSize: 12)),
-                  const SizedBox(height: 5),
-                  const Text(
-                    '⚠️  Este formulario buscará automáticamente el artículo en Firestore usando el título.',
-                    style: TextStyle(fontSize: 11, color: Colors.orange),
-                  ),
+                  Text('Local ID: ${widget.article.id ?? "Not available"}', style: const TextStyle(fontSize: 12)),
+                  Text('Original title: "${widget.article.title}"', style: const TextStyle(fontSize: 12)),
+                  Text('Original author: "${widget.article.author}"', style: const TextStyle(fontSize: 12)),
                 ],
               ),
             ),

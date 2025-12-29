@@ -9,26 +9,21 @@ import 'injection_container.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  print('🔧 ==================== INICIANDO APP ====================');
-  
   try {
-    print('1️⃣  Inicializando Firebase...');
     await Firebase.initializeApp();
-    print('✅  Firebase inicializado CORRECTAMENTE');
   } catch (e) {
-    print('❌  ERROR CRÍTICO en Firebase: $e');
-    
+    // Fallback UI for Firebase initialization error
     runApp(MaterialApp(
       home: Scaffold(
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('ERROR DE FIREBASE', style: TextStyle(fontSize: 20, color: Colors.red)),
+              const Text('FIREBASE ERROR', style: TextStyle(fontSize: 20, color: Colors.red)),
               const SizedBox(height: 20),
               Text('$e', textAlign: TextAlign.center),
               const SizedBox(height: 20),
-              const Text('Revisa la consola para detalles'),
+              const Text('Check console for details'),
             ],
           ),
         ),
@@ -38,33 +33,22 @@ Future<void> main() async {
   }
   
   try {
-    print('2️⃣  Inicializando dependencias...');
     await initializeDependencies();
-    print('✅  Dependencias inicializadas');
   } catch (e) {
-    print('❌  ERROR en dependencias: $e');
+    print('Dependency initialization error: $e');
   }
   
-  print('3️⃣  Todo listo. Ejecutando MyApp...');
   runApp(const MyApp());
 }
 
+/// Main application widget
 class MyApp extends StatelessWidget {
   const MyApp({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<RemoteArticlesBloc>(
-      create: (context) {
-        print('🎭  Creando RemoteArticlesBloc...');
-        final bloc = sl<RemoteArticlesBloc>();
-        
-        bloc.stream.listen((state) {
-          print('📱  [Bloc State] $state');
-        });
-        
-        return bloc;
-      },
+      create: (context) => sl<RemoteArticlesBloc>(),
       
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -74,7 +58,7 @@ class MyApp extends StatelessWidget {
         
         onUnknownRoute: (settings) => MaterialPageRoute(
           builder: (_) => Scaffold(
-            body: Center(child: Text('Ruta no encontrada: ${settings.name}')),
+            body: Center(child: Text('Route not found: ${settings.name}')),
           ),
         ),
       ),

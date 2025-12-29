@@ -1,7 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'; // ← AGREGAR ESTE IMPORT
-// import 'package:news_app_clean_architecture/features/daily_news/data/data_sources/remote/news_api_service.dart'; // ← COMENTAR
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:news_app_clean_architecture/features/daily_news/data/repository/article_repository_impl.dart';
 import 'package:news_app_clean_architecture/features/daily_news/domain/repository/article_repository.dart';
 import 'package:news_app_clean_architecture/features/daily_news/domain/usecases/get_article.dart';
@@ -14,23 +13,22 @@ import 'features/daily_news/presentation/bloc/article/local/local_article_bloc.d
 
 final sl = GetIt.instance;
 
+/// Initialize dependency injection container
 Future<void> initializeDependencies() async {
 
+  // Local database
   final database = await $FloorAppDatabase.databaseBuilder('app_database.db').build();
   sl.registerSingleton<AppDatabase>(database);
   
-  // Dio
+  // HTTP client
   sl.registerSingleton<Dio>(Dio());
 
-  // ❌ COMENTAR NewsApiService (ya no se usa con Firestore)
-  // sl.registerSingleton<NewsApiService>(NewsApiService(sl()));
-
-  // ✅ CORREGIDO: ArticleRepository con Firestore
+  // Article repository with Firestore
   sl.registerSingleton<ArticleRepository>(
-    ArticleRepositoryImpl(firestore: FirebaseFirestore.instance) // ← CAMBIADO
+    ArticleRepositoryImpl(firestore: FirebaseFirestore.instance)
   );
   
-  //UseCases
+  // Use cases
   sl.registerSingleton<GetArticleUseCase>(
     GetArticleUseCase(sl())
   );
@@ -47,13 +45,12 @@ Future<void> initializeDependencies() async {
     RemoveArticleUseCase(sl())
   );
 
-
-  //Blocs
+  // BLoCs
   sl.registerFactory<RemoteArticlesBloc>(
     ()=> RemoteArticlesBloc(sl())
   );
 
   sl.registerFactory<LocalArticleBloc>(
-    ()=> LocalArticleBloc(sl(),sl(),sl())
+    ()=> LocalArticleBloc(sl(), sl(), sl())
   );
 }

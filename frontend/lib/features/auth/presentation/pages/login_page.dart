@@ -1,7 +1,8 @@
 // lib/features/auth/presentation/pages/login_page.dart
 import 'package:flutter/material.dart';
-import '../../data/auth_repository.dart';  // ✅ Solo esto
+import '../../data/auth_repository.dart';
 
+/// Login screen for user authentication
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
 
@@ -12,7 +13,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   String? _error;
-  final AuthRepository _authRepository = AuthRepository();  // ✅ Directo
+  final AuthRepository _authRepository = AuthRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +33,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 20),
                 
-                // Título
+                // App title
                 const Text(
                   'Daily News',
                   style: TextStyle(
@@ -43,13 +44,13 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 10),
                 
                 const Text(
-                  'Lee, crea y comparte artículos con la comunidad',
+                  'Read, create and share articles with the community',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16, color: Colors.grey),
                 ),
                 const SizedBox(height: 50),
                 
-                // Botón Google
+                // Google login button
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -63,21 +64,17 @@ class _LoginPageState extends State<LoginPage> {
                             });
                             
                             try {
-                              print('🔐 Iniciando login directo...');
                               final user = await _authRepository.signInWithGoogle();
                               
                               if (user != null) {
-                                print('✅ Login exitoso: ${user.email}');
-                                // ✅ Navegación DIRECTA
+                                // Direct navigation to home
                                 Navigator.pushReplacementNamed(context, '/home');
                               } else {
-                                print('⚠️ Login cancelado');
                                 setState(() {
-                                  _error = 'Login cancelado';
+                                  _error = 'Login cancelled';
                                 });
                               }
                             } catch (e) {
-                              print('❌ Error: $e');
                               setState(() {
                                 _error = e.toString();
                               });
@@ -117,7 +114,7 @@ class _LoginPageState extends State<LoginPage> {
                               Icon(Icons.g_mobiledata, size: 24),
                               SizedBox(width: 12),
                               Text(
-                                'Continuar con Google',
+                                'Continue with Google',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w500,
@@ -130,10 +127,10 @@ class _LoginPageState extends State<LoginPage> {
                 
                 const SizedBox(height: 20),
                 
-                // Mostrar estado
+                // Status display
                 if (_isLoading)
                   const Text(
-                    'Iniciando sesión...',
+                    'Signing in...',
                     style: TextStyle(color: Colors.blue),
                   ),
                 
@@ -146,11 +143,11 @@ class _LoginPageState extends State<LoginPage> {
                 
                 const SizedBox(height: 20),
                 
-                // Términos
+                // Terms and conditions
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.0),
                   child: Text(
-                    'Al continuar, aceptas nuestros Términos de Servicio y Política de Privacidad',
+                    'By continuing, you agree to our Terms of Service and Privacy Policy',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.grey),
                   ),

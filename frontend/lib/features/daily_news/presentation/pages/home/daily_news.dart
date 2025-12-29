@@ -10,6 +10,7 @@ import '../../../domain/entities/article.dart';
 import '../../widgets/article_tile.dart';
 import '../create_article/create_article.dart';
 
+/// Main screen displaying the list of news articles
 class DailyNews extends StatefulWidget {
   const DailyNews({Key? key}) : super(key: key);
 
@@ -23,33 +24,33 @@ class _DailyNewsState extends State<DailyNews> {
   @override
   void initState() {
     super.initState();
-    print('🏠 DailyNews: initState()');
     
-    // Cargar artículos
+    // Load articles on initialization
     Future.microtask(() {
       context.read<RemoteArticlesBloc>().add(const GetArticles());
     });
   }
 
+  /// Refresh the articles list
   Future<void> _refreshArticles() async {
-    print('🔄 Refrescando artículos...');
     context.read<RemoteArticlesBloc>().add(const GetArticles());
   }
 
+  /// Delete article from Firestore
   Future<void> _deleteArticle(ArticleEntity article) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminar artículo'),
-        content: Text('¿Estás seguro de eliminar "${article.title}"?'),
+        title: const Text('Delete Article'),
+        content: Text('Are you sure you want to delete "${article.title}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -57,27 +58,24 @@ class _DailyNewsState extends State<DailyNews> {
 
     if (confirm == true) {
       try {
-        // Eliminar de Firestore
+        // Delete from Firestore
         await _firestore.collection('articles').doc(article.id).delete();
         
-        print('🗑️ Artículo eliminado: ${article.title}');
-        
-        // ✅✅✅ ESTA ES LA LÍNEA QUE HACE EL REFRESH ✅✅✅
+        // Refresh articles list
         context.read<RemoteArticlesBloc>().add(const GetArticles());
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Artículo eliminado exitosamente'),
+            content: Text('Article deleted successfully'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),
         );
         
       } catch (e) {
-        print('❌ Error al eliminar artículo: $e');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al eliminar: $e'),
+            content: Text('Error deleting article: $e'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -90,7 +88,6 @@ class _DailyNewsState extends State<DailyNews> {
   Widget build(BuildContext context) {
     return BlocBuilder<RemoteArticlesBloc, RemoteArticlesState>(
       builder: (context, state) {
-        print('📱 Estado del Bloc: $state');
         
         if (state is RemoteArticlesLoading) {
           return Scaffold(
@@ -114,7 +111,7 @@ class _DailyNewsState extends State<DailyNews> {
                     onPressed: () {
                       context.read<RemoteArticlesBloc>().add(const GetArticles());
                     },
-                    child: const Text('Reintentar'),
+                    child: const Text('Try Again'),
                   ),
                 ],
               ),
@@ -134,30 +131,31 @@ class _DailyNewsState extends State<DailyNews> {
     );
   }
 
+  /// Build the app bar with navigation and action buttons
   AppBar _buildAppbar(BuildContext context) {
     return AppBar(
       title: const Text('Daily News', style: TextStyle(color: Colors.black)),
       backgroundColor: Colors.white,
       elevation: 1,
       actions: [
-        // Botón para refrescar manualmente
+        // Manual refresh button
         IconButton(
           icon: const Icon(Icons.refresh, color: Colors.black),
           onPressed: _refreshArticles,
-          tooltip: 'Refrescar',
+          tooltip: 'Refresh',
         ),
-        // Botón para artículos guardados
+        // Saved articles navigation
         IconButton(
           icon: const Icon(Icons.bookmark, color: Colors.black),
           onPressed: () => _onShowSavedArticlesViewTapped(context),
-          tooltip: 'Artículos guardados',
+          tooltip: 'Saved Articles',
         ),
       ],
     );
   }
 
+  /// Build the main articles list view
   Widget _buildArticlesPage(BuildContext context, List<ArticleEntity> articles) {
-    print('📊 Total artículos: ${articles.length}');
     
     if (articles.isEmpty) {
       return Scaffold(
@@ -168,10 +166,10 @@ class _DailyNewsState extends State<DailyNews> {
             children: [
               Icon(Icons.newspaper, size: 60, color: Colors.grey),
               SizedBox(height: 20),
-              Text('No hay artículos disponibles',
+              Text('No articles available',
                   style: TextStyle(fontSize: 18, color: Colors.grey)),
               SizedBox(height: 10),
-              Text('¡Crea tu primer artículo!',
+              Text('Create your first article!',
                   style: TextStyle(color: Colors.grey)),
             ],
           ),
@@ -194,7 +192,6 @@ class _DailyNewsState extends State<DailyNews> {
             return ArticleWidget(
               article: articles[index],
               onArticlePressed: (article) => _onArticlePressed(context, article),
-              
             );
           },
         ),
@@ -206,6 +203,7 @@ class _DailyNewsState extends State<DailyNews> {
     );
   }
 
+  /// Navigate to create article screen
   void _navigateToCreateArticle(BuildContext context) {
     Navigator.push(
       context,
@@ -213,23 +211,20 @@ class _DailyNewsState extends State<DailyNews> {
         builder: (context) => const CreateArticlePage(),
       ),
     ).then((value) {
-      // Si se creó un artículo nuevo, refrescar
+      // Refresh if a new article was created
       if (value == true) {
         _refreshArticles();
       }
     });
   }
 
+  /// Handle article tap - navigate to details
   void _onArticlePressed(BuildContext context, ArticleEntity article) {
     Navigator.pushNamed(context, '/ArticleDetails', arguments: article);
   }
 
+  /// Navigate to saved articles screen
   void _onShowSavedArticlesViewTapped(BuildContext context) {
     Navigator.pushNamed(context, '/SavedArticles');
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 }

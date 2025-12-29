@@ -5,10 +5,10 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
-// IMPORTAR ESTOS NUEVOS
 import 'package:news_app_clean_architecture/features/daily_news/domain/entities/article.dart';
 import 'package:news_app_clean_architecture/features/daily_news/data/repository/article_repository_impl.dart';
 
+/// Screen for creating and publishing new articles
 class CreateArticlePage extends StatefulWidget {
   const CreateArticlePage({Key? key}) : super(key: key);
 
@@ -34,7 +34,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
     super.dispose();
   }
 
-  // Función para seleccionar imagen
+  /// Select image from device gallery
   Future<void> _pickImage() async {
     final pickedFile = await _picker.pickImage(
       source: ImageSource.gallery,
@@ -49,61 +49,52 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
     }
   }
 
-  // Función para subir imagen a Firebase Storage - CORREGIDA
+  /// Upload image to Firebase Storage
+  /// Images are stored in: media/articles/{articleId}/thumbnail.jpg
   Future<String?> _uploadImage(String articleId) async {
     if (_selectedImage == null) return null;
     
     try {
-      // ✅ CORREGIDO: Usar articleId real en la ruta
       final storageRef = FirebaseStorage.instance
           .ref()
           .child('media/articles/$articleId/thumbnail.jpg');
       
-      print('📁 Subiendo imagen a: media/articles/$articleId/thumbnail.jpg');
-      
       await storageRef.putFile(_selectedImage!);
-      final downloadURL = await storageRef.getDownloadURL();
-      
-      print('✅ Imagen subida exitosamente');
-      print('🔗 URL: $downloadURL');
-      print('📍 Path: media/articles/$articleId/thumbnail.jpg');
-      
-      return downloadURL;
+      return await storageRef.getDownloadURL();
     } catch (e) {
-      print('❌ Error subiendo imagen: $e');
+      print('Image upload error: $e');
       return null;
     }
   }
 
-  // ✅ FUNCIÓN COMPLETAMENTE CORREGIDA
+  /// Save article to Firestore with proper storage structure
   Future<void> _saveArticle() async {
     if (!_formKey.currentState!.validate()) return;
     
     setState(() => _isLoading = true);
     
     try {
-      // ✅ PASO 1: Generar el ID REAL del artículo ANTES de subir la imagen
+      // Generate article ID before uploading image
       final articleId = FirebaseFirestore.instance.collection('articles').doc().id;
-      print('📝 Generated Article ID: $articleId');
       
-      // ✅ PASO 2: Subir imagen CON el articleId REAL en la ruta
+      // Upload image if selected
       String? imageUrl;
       if (_selectedImage != null) {
         imageUrl = await _uploadImage(articleId);
         if (imageUrl == null) {
-          throw Exception('Error al subir la imagen');
+          throw Exception('Failed to upload image');
         }
       }
       
-      // ✅ PASO 3: Usar URL por defecto si no hay imagen
+      // Use default image if none selected
       imageUrl ??= 'https://picsum.photos/1200/630';
       
-      // ✅ PASO 4: Crear la entidad ArticleEntity con el ID REAL
+      // Create article entity
       final article = ArticleEntity(
-        id: articleId, // ✅ Usar el ID REAL generado
+        id: articleId,
         author: _authorController.text.isNotEmpty 
             ? _authorController.text 
-            : 'Anónimo',
+            : 'Anonymous',
         title: _titleController.text,
         description: _generateExcerpt(_contentController.text),
         url: '',
@@ -112,7 +103,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
         content: _contentController.text,
       );
       
-      // ✅ PASO 5: Crear repositorio y guardar
+      // Save to repository
       final repository = ArticleRepositoryImpl(
         firestore: FirebaseFirestore.instance,
         storage: FirebaseStorage.instance,
@@ -120,28 +111,25 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
       
       await repository.saveArticle(article);
       
-      print('✅ Artículo guardado con ID: $articleId');
-      print('📁 Imagen en ruta: media/articles/$articleId/thumbnail.jpg');
-      
-      // ✅ PASO 6: Mostrar éxito
+      // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ Artículo publicado exitosamente'),
+          content: Text('Article published successfully'),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 2),
         ),
       );
       
-      // ✅ PASO 7: Esperar y regresar
+      // Return to previous screen
       await Future.delayed(const Duration(milliseconds: 1000));
       Navigator.pop(context, true);
       
     } catch (e) {
-      print('❌ Error al guardar artículo: $e');
+      print('Error saving article: $e');
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('❌ Error: ${e.toString()}'),
+          content: Text('Error: ${e.toString()}'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 3),
         ),
@@ -151,7 +139,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
     }
   }
 
-  // Función auxiliar para generar excerpt
+  /// Generate short excerpt from content
   String _generateExcerpt(String content, {int length = 150}) {
     if (content.length <= length) return content;
     return '${content.substring(0, length)}...';
@@ -169,7 +157,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Crear Nuevo Artículo',
+          'Create New Article',
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -186,7 +174,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
             TextButton(
               onPressed: _saveArticle,
               child: const Text(
-                'Publicar',
+                'Publish',
                 style: TextStyle(
                   color: Colors.blue,
                   fontWeight: FontWeight.bold,
@@ -203,12 +191,12 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Título
+              // Article title
               TextFormField(
                 controller: _titleController,
                 decoration: InputDecoration(
-                  labelText: 'Título del artículo',
-                  hintText: 'Escribe un título atractivo',
+                  labelText: 'Article Title',
+                  hintText: 'Write an engaging title',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -219,10 +207,10 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
                 style: const TextStyle(fontSize: 16),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Por favor ingresa un título';
+                    return 'Please enter a title';
                   }
                   if (value.length < 5) {
-                    return 'El título debe tener al menos 5 caracteres';
+                    return 'Title must be at least 5 characters';
                   }
                   return null;
                 },
@@ -230,7 +218,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
               ),
               const SizedBox(height: 20),
 
-              // Selector de imagen
+              // Image selector
               GestureDetector(
                 onTap: _pickImage,
                 child: Container(
@@ -255,7 +243,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Toca para seleccionar una imagen',
+                              'Tap to select an image',
                               style: TextStyle(
                                 color: Colors.grey.shade600,
                                 fontSize: 16,
@@ -263,7 +251,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Recomendado: 1200x630px',
+                              'Recommended: 1200x630px',
                               style: TextStyle(
                                 color: Colors.grey.shade500,
                                 fontSize: 12,
@@ -284,13 +272,13 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
               ),
               const SizedBox(height: 20),
 
-              // Contenido
+              // Article content
               TextFormField(
                 controller: _contentController,
                 maxLines: 10,
                 decoration: InputDecoration(
-                  labelText: 'Contenido',
-                  hintText: 'Escribe el contenido completo de tu artículo...',
+                  labelText: 'Content',
+                  hintText: 'Write your article content here...',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -301,22 +289,22 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
                 style: const TextStyle(fontSize: 15, height: 1.5),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Por favor escribe el contenido';
+                    return 'Please write the content';
                   }
                   if (value.length < 50) {
-                    return 'El contenido debe tener al menos 50 caracteres';
+                    return 'Content must be at least 50 characters';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 20),
 
-              // Autor
+              // Author name
               TextFormField(
                 controller: _authorController,
                 decoration: InputDecoration(
-                  labelText: 'Tu nombre (autor)',
-                  hintText: 'Cómo quieres que te identifiquen',
+                  labelText: 'Your Name (Author)',
+                  hintText: 'How you want to be identified',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -327,14 +315,14 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
                 style: const TextStyle(fontSize: 16),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Por favor ingresa tu nombre';
+                    return 'Please enter your name';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 30),
 
-              // Botón de publicar
+              // Publish button
               SizedBox(
                 width: double.infinity,
                 height: 56,
@@ -353,7 +341,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
                           valueColor: AlwaysStoppedAnimation(Colors.white),
                         )
                       : const Text(
-                          'Publicar Artículo',
+                          'Publish Article',
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,

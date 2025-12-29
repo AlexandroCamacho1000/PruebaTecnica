@@ -4,17 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/article.dart';
 
-// ⭐⭐ LOGGING PROFESIONAL PARA DEBUG
-import 'dart:developer';
-
-void _logImageDebug(String title, String? url, String event) {
-  debugPrint('🖼️ [IMAGE_DEBUG] $event');
-  debugPrint('   📍 Artículo: $title');
-  debugPrint('   🔗 URL: ${url ?? "null"}');
-  debugPrint('   📅 Timestamp: ${DateTime.now().toIso8601String()}');
-  debugPrint('   ---');
-}
-
+/// Article widget for displaying article previews in lists
 class ArticleWidget extends StatelessWidget {
   final ArticleEntity? article;
   final bool? isRemovable;
@@ -49,16 +39,11 @@ class ArticleWidget extends StatelessWidget {
     );
   }
 
-  // ⭐⭐ FUNCIÓN COMPLETAMENTE CORREGIDA CON LOGGING
+  /// Build article thumbnail image
   Widget _buildImage(BuildContext context) {
-    final articleTitle = article?.title ?? 'Sin título';
     final imageUrl = article?.urlToImage;
     
-    // ✅ Logging profesional
-    _logImageDebug(articleTitle, imageUrl, 'Iniciando carga');
-    
     if (imageUrl == null || imageUrl.isEmpty) {
-      _logImageDebug(articleTitle, imageUrl, 'URL vacía - Mostrando placeholder');
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 14),
         child: ClipRRect(
@@ -75,12 +60,9 @@ class ArticleWidget extends StatelessWidget {
       );
     }
 
-    _logImageDebug(articleTitle, imageUrl, 'Configurando CachedNetworkImage');
-    
     return CachedNetworkImage(
       imageUrl: imageUrl,
       imageBuilder: (context, imageProvider) {
-        _logImageDebug(articleTitle, imageUrl, '✅ Imagen cargada exitosamente');
         return Padding(
           padding: const EdgeInsetsDirectional.only(end: 14),
           child: ClipRRect(
@@ -101,7 +83,6 @@ class ArticleWidget extends StatelessWidget {
       },
       progressIndicatorBuilder: (context, url, downloadProgress) {
         final progress = downloadProgress.progress ?? 0;
-        _logImageDebug(articleTitle, url, '⏳ Cargando... ${(progress * 100).toStringAsFixed(0)}%');
         return Padding(
           padding: const EdgeInsetsDirectional.only(end: 14),
           child: ClipRRect(
@@ -130,7 +111,6 @@ class ArticleWidget extends StatelessWidget {
         );
       },
       errorWidget: (context, url, error) {
-        _logImageDebug(articleTitle, url, '❌ ERROR - ${error.toString()}');
         return Padding(
           padding: const EdgeInsetsDirectional.only(end: 14),
           child: ClipRRect(
@@ -159,7 +139,6 @@ class ArticleWidget extends StatelessWidget {
           ),
         );
       },
-      // ⭐⭐ CONFIGURACIONES PROFESIONALES
       fadeInDuration: const Duration(milliseconds: 300),
       fadeOutDuration: const Duration(milliseconds: 300),
       maxHeightDiskCache: 500,
@@ -170,6 +149,7 @@ class ArticleWidget extends StatelessWidget {
     );
   }
 
+  /// Build title, author, description and date section
   Widget _buildTitleAndDescription() {
     return Expanded(
       child: Padding(
@@ -178,9 +158,9 @@ class ArticleWidget extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Título
+            // Article title
             Text(
-              article!.title ?? 'Sin título',
+              article!.title ?? 'No title',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -191,7 +171,7 @@ class ArticleWidget extends StatelessWidget {
               ),
             ),
 
-            // Autor
+            // Author
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(
@@ -200,7 +180,7 @@ class ArticleWidget extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
-                      article!.author ?? 'Anónimo',
+                      article!.author ?? 'Anonymous',
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.grey[700],
@@ -214,12 +194,12 @@ class ArticleWidget extends StatelessWidget {
               ),
             ),
 
-            // Descripción
+            // Description
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  article!.description ?? 'Sin descripción',
+                  article!.description ?? 'No description',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -230,7 +210,7 @@ class ArticleWidget extends StatelessWidget {
               ),
             ),
 
-            // Fecha - ✅ FORMATO MEJORADO
+            // Publication date
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(
@@ -253,10 +233,10 @@ class ArticleWidget extends StatelessWidget {
     );
   }
 
-  // ✅ NUEVO MÉTODO: Formatea la fecha de manera elegante
+  /// Format date for display (relative or absolute)
   String _formatDateBeautifully(String? dateString) {
     if (dateString == null || dateString.isEmpty) {
-      return 'Hoy';
+      return 'Today';
     }
     
     try {
@@ -264,42 +244,38 @@ class ArticleWidget extends StatelessWidget {
       final now = DateTime.now();
       final difference = now.difference(date);
       
-      // Si es hoy
       if (date.year == now.year && 
           date.month == now.month && 
           date.day == now.day) {
-        return 'Hoy';
+        return 'Today';
       }
       
-      // Si es ayer
       final yesterday = DateTime(now.year, now.month, now.day - 1);
       if (date.year == yesterday.year && 
           date.month == yesterday.month && 
           date.day == yesterday.day) {
-        return 'Ayer';
+        return 'Yesterday';
       }
       
-      // Si es en los últimos 7 días
       if (difference.inDays < 7) {
-        return 'Hace ${difference.inDays} días';
+        return '${difference.inDays} days ago';
       }
       
-      // Si es este año
       if (date.year == now.year) {
-        return DateFormat('d MMM', 'es_ES').format(date);
+        return DateFormat('d MMM').format(date);
       }
       
-      // Formato completo
-      return DateFormat('d MMM yyyy', 'es_ES').format(date);
+      return DateFormat('d MMM yyyy').format(date);
       
     } catch (e) {
       if (dateString != null && dateString.length >= 10) {
         return dateString.substring(0, 10);
       }
-      return 'Fecha';
+      return 'Date';
     }
   }
 
+  /// Build removable icon area (shown conditionally)
   Widget _buildRemovableArea() {
     if (isRemovable!) {
       return GestureDetector(
@@ -313,12 +289,14 @@ class ArticleWidget extends StatelessWidget {
     return Container();
   }
 
+  /// Handle article tap
   void _onTap() {
     if (onArticlePressed != null) {
       onArticlePressed!(article!);
     }
   }
 
+  /// Handle remove action
   void _onRemove() {
     if (onRemove != null) {
       onRemove!(article!);

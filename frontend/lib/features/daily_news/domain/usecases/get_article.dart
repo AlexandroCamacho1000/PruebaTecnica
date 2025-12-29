@@ -2,8 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:news_app_clean_architecture/core/resources/data_state.dart';
 import 'package:news_app_clean_architecture/core/usecase/usecase.dart';
 import 'package:news_app_clean_architecture/features/daily_news/domain/entities/article.dart';
-import 'package:news_app_clean_architecture/features/daily_news/domain/repository/article_repository.dart'; // ✅ IMPORT CORRECTO
+import 'package:news_app_clean_architecture/features/daily_news/domain/repository/article_repository.dart';
 
+/// Use case for retrieving articles from repository
 class GetArticleUseCase implements UseCase<DataState<List<ArticleEntity>>, bool> {
   final ArticleRepository _articleRepository;
 

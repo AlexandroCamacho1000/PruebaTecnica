@@ -5,6 +5,7 @@ import 'package:news_app_clean_architecture/features/daily_news/domain/usecases/
 import 'package:news_app_clean_architecture/features/daily_news/presentation/bloc/article/remote/remote_article_event.dart';
 import 'package:news_app_clean_architecture/features/daily_news/presentation/bloc/article/remote/remote_article_state.dart';
 
+/// Bloc for managing remote article data (Firestore)
 class RemoteArticlesBloc extends Bloc<RemoteArticlesEvent, RemoteArticlesState> {
   
   final GetArticleUseCase _getArticleUseCase;
@@ -14,24 +15,16 @@ class RemoteArticlesBloc extends Bloc<RemoteArticlesEvent, RemoteArticlesState> 
     on<RefreshArticles>(onGetArticles);
   }
 
+  /// Handle GetArticles and RefreshArticles events
   void onGetArticles(RemoteArticlesEvent event, Emitter<RemoteArticlesState> emit) async {
-    print('🎭 BLOC: Ejecutando onGetArticles...');
-    print('📩 Evento recibido: ${event.runtimeType}');
-    
-    // ✅ DETERMINAR SI ES RECARGA FORZADA
+    // Determine if it's a forced refresh
     final forceRefresh = event is RefreshArticles;
-    print('🔄 BLOC: forceRefresh = $forceRefresh');
     
     try {
-      // ✅ CORRECCIÓN CRÍTICA: Pasar el parámetro forceRefresh
       final dataState = await _getArticleUseCase.call(params: forceRefresh);
       
-      print('📊 BLOC: UseCase completado (forceRefresh: $forceRefresh)');
-      print('📊 BLOC: Resultado tipo: ${dataState.runtimeType}');
-
       if (dataState is DataSuccess) {
         if (dataState.data != null) {
-          print('✅ BLOC: ${dataState.data!.length} artículos cargados');
           emit(RemoteArticlesDone(dataState.data!));
         } else {
           emit(const RemoteArticlesDone([]));
@@ -39,18 +32,16 @@ class RemoteArticlesBloc extends Bloc<RemoteArticlesEvent, RemoteArticlesState> 
       } 
       
       else if (dataState is DataFailed) {
-        print('❌ BLOC: DataFailed recibido');
         emit(RemoteArticlesError(
           dataState.error ?? DioException(
             requestOptions: RequestOptions(path: '/articles'),
-            error: 'Error desconocido en DataFailed',
+            error: 'Unknown error in DataFailed',
             type: DioExceptionType.unknown,
           )
         ));
       }
       
     } catch (e) {
-      print('💥 BLOC: Excepción: $e');
       emit(RemoteArticlesError(
         DioException(
           requestOptions: RequestOptions(path: '/articles'),
