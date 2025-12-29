@@ -12,7 +12,20 @@
           "package_name": "com.alejandro.newsapp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "827681075266-mvpqhvvi8s0hj6tccljuqcourkobj98p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.alejandro.newsapp",
+            "certificate_hash": "1a8561cfd1166c76e6367f23a0f56f139a1eca95"
+          }
+        },
+        {
+          "client_id": "827681075266-vadveu50n6faeg3qhc5dvl1ht2vr069k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDe2c6VBHGVbIpi7O4_wvZKMtjYSXCsTMU"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "827681075266-vadveu50n6faeg3qhc5dvl1ht2vr069k.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "827681075266-6t34eks8aq9frso0gchib8ibokscdri4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.newsAppCleanArchitecture"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +56,12 @@
           "package_name": "com.example.news_app_clean_architecture"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "827681075266-vadveu50n6faeg3qhc5dvl1ht2vr069k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDe2c6VBHGVbIpi7O4_wvZKMtjYSXCsTMU"
@@ -39,7 +69,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "827681075266-vadveu50n6faeg3qhc5dvl1ht2vr069k.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "827681075266-6t34eks8aq9frso0gchib8ibokscdri4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.newsAppCleanArchitecture"
+              }
+            }
+          ]
         }
       }
     }

@@ -5,7 +5,7 @@ import 'package:ionicons/ionicons.dart';
 import 'package:intl/intl.dart';
 import '../../../../../injection_container.dart';
 import '../../../domain/entities/article.dart';
-import '../../../domain/usecases/remove_article.dart'; // ✅ IMPORT NUEVO
+import '../../../domain/usecases/remove_article.dart';
 import '../../bloc/article/local/local_article_bloc.dart';
 import '../../bloc/article/local/local_article_event.dart';
 import '../edit_article/edit_article.dart';
@@ -15,38 +15,48 @@ class ArticleDetailsView extends HookWidget {
   const ArticleDetailsView({Key? key, this.article}) : super(key: key);
 
   String _formatPublishedDate(String? dateString) {
-    if (dateString == null || dateString.isEmpty) return 'Fecha no disponible';
+    if (dateString == null || dateString.isEmpty) {
+      return 'Hoy';
+    }
+    
     try {
       final date = DateTime.parse(dateString);
       final now = DateTime.now();
       final difference = now.difference(date);
       
-      if (difference.inDays == 0) {
-        final hour = DateFormat('HH:mm').format(date);
-        return 'Hoy a las $hour';
+      // Si es hoy
+      if (date.year == now.year && 
+          date.month == now.month && 
+          date.day == now.day) {
+        return 'Hoy';
       }
-      if (difference.inDays == 1) {
-        final hour = DateFormat('HH:mm').format(date);
-        return 'Ayer a las $hour';
+      
+      // Si es ayer
+      final yesterday = DateTime(now.year, now.month, now.day - 1);
+      if (date.year == yesterday.year && 
+          date.month == yesterday.month && 
+          date.day == yesterday.day) {
+        return 'Ayer';
       }
+      
+      // Si es en los últimos 7 días
       if (difference.inDays < 7) {
-        final weekday = DateFormat('EEEE', 'es').format(date);
-        final hour = DateFormat('HH:mm').format(date);
-        return '$weekday a las $hour';
+        return 'Hace ${difference.inDays} días';
       }
+      
+      // Si es este año
       if (date.year == now.year) {
-        final month = DateFormat('MMMM', 'es').format(date);
-        final day = date.day;
-        final hour = DateFormat('HH:mm').format(date);
-        return '$day de $month a las $hour';
+        return DateFormat('d MMM', 'es_ES').format(date);
       }
-      final month = DateFormat('MMMM', 'es').format(date);
-      final day = date.day;
-      final year = date.year;
-      final hour = DateFormat('HH:mm').format(date);
-      return '$day de $month de $year a las $hour';
+      
+      // Formato completo
+      return DateFormat('d MMM yyyy', 'es_ES').format(date);
+      
     } catch (e) {
-      return dateString;
+      if (dateString != null && dateString.length >= 10) {
+        return dateString.substring(0, 10);
+      }
+      return 'Fecha';
     }
   }
 
@@ -79,7 +89,6 @@ class ArticleDetailsView extends HookWidget {
         ),
       ),
       actions: [
-        // ✅ BOTÓN NUEVO PARA ELIMINAR
         IconButton(
           onPressed: () => _onDeleteButtonPressed(context),
           icon: Container(
@@ -198,7 +207,6 @@ class ArticleDetailsView extends HookWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ✅ SOLUCIÓN: MOSTRAR SOLO EL CONTENIDO PRINCIPAL (NO description + content)
           if (article!.content != null && article!.content!.isNotEmpty)
             Text(
               article!.content!,
@@ -209,7 +217,6 @@ class ArticleDetailsView extends HookWidget {
               ),
             )
           else if (article!.description != null && article!.description!.isNotEmpty)
-            // Solo mostrar description si no hay content disponible
             Text(
               article!.description!,
               style: const TextStyle(
@@ -290,7 +297,6 @@ class ArticleDetailsView extends HookWidget {
   }
 
   void _onEditButtonPressed(BuildContext context) {
-    print('🚀 Navegando a EditArticlePage...');
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -301,10 +307,8 @@ class ArticleDetailsView extends HookWidget {
     );
   }
 
-  // ✅ FUNCIÓN NUEVA PARA ELIMINAR ARTÍCULO
   void _onDeleteButtonPressed(BuildContext context) async {
     try {
-      // Preguntar confirmación
       final confirmDelete = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -331,11 +335,9 @@ class ArticleDetailsView extends HookWidget {
 
       if (confirmDelete != true) return;
 
-      // Usar tu use case existente
       final removeUseCase = sl<RemoveArticleUseCase>();
       await removeUseCase.call(params: article!);
       
-      // Mostrar mensaje de éxito
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('✅ Artículo eliminado exitosamente'),
@@ -344,11 +346,9 @@ class ArticleDetailsView extends HookWidget {
         ),
       );
       
-      // Regresar a la lista
       Navigator.pop(context);
       
     } catch (e) {
-      print('Error al eliminar: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: ${e.toString()}'),

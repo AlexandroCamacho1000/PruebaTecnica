@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:news_app_clean_architecture/config/routes/routes.dart';
-import 'package:news_app_clean_architecture/features/daily_news/presentation/pages/home/daily_news.dart';
 import 'config/theme/app_themes.dart';
 import 'features/daily_news/presentation/bloc/article/remote/remote_article_bloc.dart';
 import 'injection_container.dart';
@@ -60,7 +59,6 @@ class MyApp extends StatelessWidget {
         print('🎭  Creando RemoteArticlesBloc...');
         final bloc = sl<RemoteArticlesBloc>();
         
-        // Solo imprimir el estado genérico
         bloc.stream.listen((state) {
           print('📱  [Bloc State] $state');
         });
@@ -72,7 +70,7 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: theme(),
         onGenerateRoute: AppRoutes.onGenerateRoutes,
-        home: const DailyNews(),
+        initialRoute: '/',
         
         onUnknownRoute: (settings) => MaterialPageRoute(
           builder: (_) => Scaffold(
