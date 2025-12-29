@@ -20,7 +20,7 @@ dependencies:
   cloud_firestore: ^4.15.9
   firebase_storage: ^11.6.10
   
-  # NUEVAS DEPENDENCIAS PARA LOGIN
+
   firebase_auth: 4.20.0
   google_sign_in: 6.1.5
   
