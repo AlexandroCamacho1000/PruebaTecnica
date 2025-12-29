@@ -49,47 +49,58 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
     }
   }
 
-  // Función para subir imagen a Firebase Storage
+  // Función para subir imagen a Firebase Storage - CORREGIDA
   Future<String?> _uploadImage(String articleId) async {
     if (_selectedImage == null) return null;
     
     try {
+      // ✅ CORREGIDO: Usar articleId real en la ruta
       final storageRef = FirebaseStorage.instance
           .ref()
           .child('media/articles/$articleId/thumbnail.jpg');
       
+      print('📁 Subiendo imagen a: media/articles/$articleId/thumbnail.jpg');
+      
       await storageRef.putFile(_selectedImage!);
       final downloadURL = await storageRef.getDownloadURL();
+      
+      print('✅ Imagen subida exitosamente');
+      print('🔗 URL: $downloadURL');
+      print('📍 Path: media/articles/$articleId/thumbnail.jpg');
+      
       return downloadURL;
     } catch (e) {
-      print('Error subiendo imagen: $e');
+      print('❌ Error subiendo imagen: $e');
       return null;
     }
   }
 
-  // FUNCIÓN CORREGIDA: Sin getIt, instanciando directamente
+  // ✅ FUNCIÓN COMPLETAMENTE CORREGIDA
   Future<void> _saveArticle() async {
     if (!_formKey.currentState!.validate()) return;
     
     setState(() => _isLoading = true);
     
     try {
-      // 1. Generar un ID temporal para la imagen
-      final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
+      // ✅ PASO 1: Generar el ID REAL del artículo ANTES de subir la imagen
+      final articleId = FirebaseFirestore.instance.collection('articles').doc().id;
+      print('📝 Generated Article ID: $articleId');
       
-      // 2. Subir imagen si existe
+      // ✅ PASO 2: Subir imagen CON el articleId REAL en la ruta
       String? imageUrl;
       if (_selectedImage != null) {
-        imageUrl = await _uploadImage(tempId);
-        print('🖼️ Imagen subida: $imageUrl');
+        imageUrl = await _uploadImage(articleId);
+        if (imageUrl == null) {
+          throw Exception('Error al subir la imagen');
+        }
       }
       
-      // 3. Usar URL por defecto si no hay imagen
+      // ✅ PASO 3: Usar URL por defecto si no hay imagen
       imageUrl ??= 'https://picsum.photos/1200/630';
       
-      // 4. Crear la entidad ArticleEntity - ⭐⭐ CORREGIDO: id: null en lugar de 0
+      // ✅ PASO 4: Crear la entidad ArticleEntity con el ID REAL
       final article = ArticleEntity(
-        id: null, // ⭐⭐ CORREGIDO: Cambiar de 0 a null
+        id: articleId, // ✅ Usar el ID REAL generado
         author: _authorController.text.isNotEmpty 
             ? _authorController.text 
             : 'Anónimo',
@@ -101,7 +112,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
         content: _contentController.text,
       );
       
-      // 5. ✅ CREAR REPOSITORIO DIRECTAMENTE (sin getIt)
+      // ✅ PASO 5: Crear repositorio y guardar
       final repository = ArticleRepositoryImpl(
         firestore: FirebaseFirestore.instance,
         storage: FirebaseStorage.instance,
@@ -109,9 +120,10 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
       
       await repository.saveArticle(article);
       
-      print('✅ Artículo guardado usando repositorio');
+      print('✅ Artículo guardado con ID: $articleId');
+      print('📁 Imagen en ruta: media/articles/$articleId/thumbnail.jpg');
       
-      // 6. Mostrar éxito
+      // ✅ PASO 6: Mostrar éxito
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('✅ Artículo publicado exitosamente'),
@@ -120,7 +132,7 @@ class _CreateArticlePageState extends State<CreateArticlePage> {
         ),
       );
       
-      // 7. Esperar y regresar
+      // ✅ PASO 7: Esperar y regresar
       await Future.delayed(const Duration(milliseconds: 1000));
       Navigator.pop(context, true);
       
